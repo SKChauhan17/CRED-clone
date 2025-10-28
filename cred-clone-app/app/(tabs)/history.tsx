@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { API_URL } from '@/config/api';
+import { CREDColors } from '@/constants/theme';
 
 interface PaymentHistoryItem {
   _id: string;
@@ -142,38 +143,38 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: CREDColors.background,
   },
   centerContainer: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: CREDColors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   loadingText: {
     marginTop: 12,
     fontSize: 16,
-    color: '#888',
+    color: CREDColors.textSecondary,
   },
   header: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    paddingHorizontal: 20,
+    fontSize: 32,
+    fontWeight: '700',
+    color: CREDColors.textPrimary,
+    paddingHorizontal: 24,
     paddingTop: 60,
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
   listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
   },
   historyCard: {
-    backgroundColor: '#1A1A1A',
-    borderRadius: 16,
+    backgroundColor: CREDColors.cardBg,
+    borderRadius: 20,
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#2A2A2A',
+    borderColor: CREDColors.cardBorder,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -183,14 +184,14 @@ const styles = StyleSheet.create({
   },
   cardName: {
     fontSize: 18,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    fontWeight: '700',
+    color: CREDColors.textPrimary,
     flex: 1,
   },
   amount: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#4CAF50',
+    fontSize: 22,
+    fontWeight: '700',
+    color: CREDColors.green,
   },
   cardDetails: {
     flexDirection: 'row',
@@ -200,23 +201,27 @@ const styles = StyleSheet.create({
   },
   cardDigits: {
     fontSize: 14,
-    color: '#888',
+    color: CREDColors.textSecondary,
+    letterSpacing: 2,
   },
   date: {
     fontSize: 13,
-    color: '#666',
+    color: CREDColors.textTertiary,
   },
   statusBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#1B4D1F',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: CREDColors.green,
   },
   statusText: {
-    fontSize: 12,
-    color: '#4CAF50',
-    fontWeight: '600',
+    fontSize: 13,
+    color: CREDColors.green,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   emptyContainer: {
     flex: 1,
@@ -225,19 +230,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyIcon: {
-    fontSize: 64,
-    marginBottom: 16,
+    fontSize: 72,
+    marginBottom: 20,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 8,
+    fontSize: 22,
+    fontWeight: '700',
+    color: CREDColors.textPrimary,
+    marginBottom: 12,
   },
   emptySubtitle: {
-    fontSize: 14,
-    color: '#888',
+    fontSize: 16,
+    color: CREDColors.textSecondary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 24,
   },
 });

@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, Alert, ScrollView, ActivityIndicator } from 'react-native';
+import { Text, StyleSheet, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import axios from 'axios';
 import { API_URL } from '@/config/api';
+import { CREDColors } from '@/constants/theme';
+import GradientButton from '@/components/ui/GradientButton';
+import CREDInput from '@/components/ui/CREDInput';
+import CREDCard from '@/components/ui/CREDCard';
 
 export default function AddCardScreen() {
   const router = useRouter();
@@ -67,139 +73,109 @@ export default function AddCardScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Add New Card 💳</Text>
-      <Text style={styles.subtitle}>Enter your credit card details</Text>
+    <LinearGradient
+      colors={[CREDColors.background, CREDColors.backgroundSecondary]}
+      style={styles.container}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+      >
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+          <Animated.View entering={FadeInDown.duration(500)}>
+            <Text style={styles.title}>Add New Card 💳</Text>
+            <Text style={styles.subtitle}>Enter your credit card details</Text>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>Card Name</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g., HDFC Infinia"
-          value={cardName}
-          onChangeText={setCardName}
-        />
+            <CREDCard style={styles.formCard}>
+              <CREDInput
+                label="Card Name"
+                placeholder="e.g., HDFC Infinia"
+                value={cardName}
+                onChangeText={setCardName}
+              />
 
-        <Text style={styles.label}>Last 4 Digits</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="1234"
-          value={lastFourDigits}
-          onChangeText={setLastFourDigits}
-          keyboardType="number-pad"
-          maxLength={4}
-        />
+              <CREDInput
+                label="Last 4 Digits"
+                placeholder="1234"
+                value={lastFourDigits}
+                onChangeText={setLastFourDigits}
+                keyboardType="number-pad"
+                maxLength={4}
+              />
 
-        <Text style={styles.label}>Amount Due (₹)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="5000"
-          value={amountDue}
-          onChangeText={setAmountDue}
-          keyboardType="decimal-pad"
-        />
+              <CREDInput
+                label="Amount Due (₹)"
+                placeholder="5000"
+                value={amountDue}
+                onChangeText={setAmountDue}
+                keyboardType="decimal-pad"
+              />
 
-        <Text style={styles.label}>Due Date</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="YYYY-MM-DD (e.g., 2025-11-15)"
-          value={dueDate}
-          onChangeText={setDueDate}
-        />
+              <CREDInput
+                label="Due Date"
+                placeholder="YYYY-MM-DD (e.g., 2025-11-15)"
+                value={dueDate}
+                onChangeText={setDueDate}
+              />
 
-        <Pressable 
-          style={[styles.saveButton, isLoading && styles.saveButtonDisabled]} 
-          onPress={handleSaveCard}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Text style={styles.saveButtonText}>Save Card</Text>
-          )}
-        </Pressable>
+              <GradientButton
+                title="Save Card"
+                onPress={handleSaveCard}
+                isLoading={isLoading}
+                disabled={isLoading}
+                colors={[CREDColors.gradientPurple, CREDColors.gradientBlue]}
+                style={styles.saveButton}
+              />
 
-        <Pressable 
-          style={styles.cancelButton} 
-          onPress={() => router.back()}
-          disabled={isLoading}
-        >
-          <Text style={styles.cancelButtonText}>Cancel</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
+              <GradientButton
+                title="Cancel"
+                onPress={() => router.back()}
+                disabled={isLoading}
+                colors={[CREDColors.backgroundTertiary, CREDColors.cardBg]}
+                textStyle={styles.cancelButtonText}
+              />
+            </CREDCard>
+          </Animated.View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f0f4f7',
   },
-  content: {
-    padding: 20,
+  keyboardView: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 40,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 32,
+    fontWeight: '700',
+    color: CREDColors.textPrimary,
     marginBottom: 8,
-    marginTop: 20,
   },
   subtitle: {
     fontSize: 16,
-    color: '#666',
-    marginBottom: 30,
+    color: CREDColors.textSecondary,
+    marginBottom: 32,
   },
-  form: {
-    backgroundColor: 'white',
-    borderRadius: 15,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-    marginTop: 15,
-  },
-  input: {
-    backgroundColor: '#FAFAFA',
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#EEE',
+  formCard: {
+    padding: 24,
   },
   saveButton: {
-    backgroundColor: '#007AFF',
-    paddingVertical: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 25,
-  },
-  saveButtonDisabled: {
-    opacity: 0.6,
-  },
-  saveButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  cancelButton: {
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 10,
+    marginTop: 8,
+    marginBottom: 12,
   },
   cancelButtonText: {
-    color: '#007AFF',
-    fontSize: 16,
-    fontWeight: '500',
+    color: CREDColors.textSecondary,
   },
 });

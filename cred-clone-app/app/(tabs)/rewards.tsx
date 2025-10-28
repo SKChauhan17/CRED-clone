@@ -1,0 +1,379 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  ActivityIndicator,
+  RefreshControl,
+  Pressable,
+  Alert,
+} from 'react-native';
+import { useAuth } from '../../context/AuthContext';
+import { useFocusEffect } from '@react-navigation/native';
+import axios from 'axios';
+import { API_URL } from '@/config/api';
+
+interface Reward {
+  _id: string;
+  name: string;
+  description: string;
+  cost: number;
+  iconUrl?: string;
+}
+
+export default function RewardsScreen() {
+  const { token, userPoints, updateUserPoints } = useAuth();
+  const [rewards, setRewards] = useState<Reward[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchUserPoints = React.useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const response = await axios.get(`${API_URL}/api/me`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.data.rewardPoints !== undefined) {
+        updateUserPoints(response.data.rewardPoints);
+      }
+    } catch (error) {
+      console.error('Error fetching user points:', error);
+    }
+  }, [token, updateUserPoints]);
+
+  const fetchRewards = React.useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const response = await axios.get(`${API_URL}/api/rewards`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      console.log('Rewards fetched:', response.data);
+      setRewards(response.data);
+    } catch (error) {
+      console.error('Error fetching rewards:', error);
+      Alert.alert('Error', 'Failed to load rewards');
+    } finally {
+      setIsLoading(false);
+      setRefreshing(false);
+    }
+  }, [token]);
+
+  const fetchData = React.useCallback(async () => {
+    await Promise.all([fetchUserPoints(), fetchRewards()]);
+  }, [fetchUserPoints, fetchRewards]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Refresh rewards when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchData();
+    }, [fetchData])
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchData();
+  };
+
+  const onRedeemPressed = async (reward: Reward) => {
+    // Check if user has enough points
+    if (userPoints < reward.cost) {
+      Alert.alert(
+        'Insufficient Points',
+        `You need ${reward.cost.toLocaleString()} points to redeem this reward. You currently have ${userPoints.toLocaleString()} points.`,
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    // Show confirmation dialog
+    Alert.alert(
+      'Redeem Reward',
+      `Are you sure you want to redeem "${reward.name}" for ${reward.cost.toLocaleString()} points?`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Redeem',
+          onPress: async () => {
+            try {
+              const response = await axios.post(
+                `${API_URL}/api/rewards/redeem`,
+                { rewardId: reward._id },
+                {
+                  headers: {
+                    'Authorization': `Bearer ${token}`,
+                  },
+                }
+              );
+
+              // Update user points in AuthContext
+              updateUserPoints(response.data.newTotalPoints);
+
+              // Show success message
+              Alert.alert(
+                '🎉 Success!',
+                `You've successfully redeemed ${reward.name}!\n\nNew Points Balance: ${response.data.newTotalPoints.toLocaleString()}`,
+                [{ text: 'OK' }]
+              );
+            } catch (error: any) {
+              console.error('Error redeeming reward:', error);
+              const errorMessage = error.response?.data?.message || 'Failed to redeem reward';
+              Alert.alert('Error', errorMessage);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const formatPoints = (points: number) => {
+    return points.toLocaleString('en-IN');
+  };
+
+  const renderRewardItem = ({ item }: { item: Reward }) => {
+    const canAfford = userPoints >= item.cost;
+    
+    return (
+      <View style={styles.rewardCard}>
+        <View style={styles.rewardIcon}>
+          <Text style={styles.rewardIconText}>{item.iconUrl || '🎁'}</Text>
+        </View>
+        
+        <View style={styles.rewardContent}>
+          <Text style={styles.rewardName}>{item.name}</Text>
+          {item.description && (
+            <Text style={styles.rewardDescription}>{item.description}</Text>
+          )}
+          
+          <View style={styles.costRow}>
+            <Text style={styles.costLabel}>Cost:</Text>
+            <Text style={styles.costValue}>{formatPoints(item.cost)} 🏆</Text>
+          </View>
+        </View>
+        
+        <Pressable
+          style={[
+            styles.redeemButton,
+            !canAfford && styles.redeemButtonDisabled,
+          ]}
+          onPress={() => onRedeemPressed(item)}
+          disabled={!canAfford}
+        >
+          <Text
+            style={[
+              styles.redeemButtonText,
+              !canAfford && styles.redeemButtonTextDisabled,
+            ]}
+          >
+            {canAfford ? 'Redeem' : 'Locked'}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#6C63FF" />
+        <Text style={styles.loadingText}>Loading rewards...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.headerContainer}>
+        <Text style={styles.header}>Rewards</Text>
+        <View style={styles.pointsBadge}>
+          <Text style={styles.pointsIcon}>🏆</Text>
+          <Text style={styles.pointsText}>{formatPoints(userPoints)}</Text>
+        </View>
+      </View>
+      
+      {rewards.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyIcon}>🎁</Text>
+          <Text style={styles.emptyTitle}>No Rewards Available</Text>
+          <Text style={styles.emptySubtitle}>
+            Check back later for exciting rewards you can redeem with your points!
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={rewards}
+          keyExtractor={(item) => item._id}
+          renderItem={renderRewardItem}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#6C63FF"
+            />
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0A0A0A',
+  },
+  centerContainer: {
+    flex: 1,
+    backgroundColor: '#0A0A0A',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#888',
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 20,
+  },
+  header: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  pointsBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#FFD700',
+  },
+  pointsIcon: {
+    fontSize: 20,
+    marginRight: 6,
+  },
+  pointsText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFD700',
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  rewardCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rewardIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#2A2A2A',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  rewardIconText: {
+    fontSize: 32,
+  },
+  rewardContent: {
+    flex: 1,
+    marginRight: 12,
+  },
+  rewardName: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 6,
+  },
+  rewardDescription: {
+    fontSize: 14,
+    color: '#888',
+    marginBottom: 8,
+    lineHeight: 18,
+  },
+  costRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  costLabel: {
+    fontSize: 14,
+    color: '#666',
+    marginRight: 6,
+  },
+  costValue: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFD700',
+  },
+  redeemButton: {
+    backgroundColor: '#6C63FF',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  redeemButtonDisabled: {
+    backgroundColor: '#2A2A2A',
+  },
+  redeemButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  redeemButtonTextDisabled: {
+    color: '#666',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#888',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+});
